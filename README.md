@@ -19,7 +19,7 @@ uv run --no-sync pytest -q
 uv build --wheel
 ```
 
-Import `robotics_sim` from Python 3.12. See [the executable examples](tests/test_baseline.py).
+Import `robotics_sim` from Python 3.14. See [the executable examples](tests/test_baseline.py).
 The [integration project](https://github.com/johnhenning/robotics-lab) coordinates
 the stack. Keep the package usable without sibling checkouts. Research use only.
 
@@ -57,7 +57,8 @@ which lists CC BY-NC-ND 4.0. Review these terms before use. No meshes are redist
 Run in an isolated process with `uv run --locked --isolated --extra manipulation python`.
 The default lock uses MuJoCo 3.17.0. Fetch construction fails a joint type check
 with that version and Gymnasium-Robotics 1.4.2. The manipulation extra selects
-MuJoCo 3.6.0. The explicit `baseline` and `manipulation` extras are mutually
+MuJoCo 3.8.0 with Python 3.14 wheels. Both configurations use NumPy 2.
+The explicit `baseline` and `manipulation` extras are mutually
 exclusive. The default environment does not need either extra.
 
 ```python
