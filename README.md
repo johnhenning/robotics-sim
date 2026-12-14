@@ -61,19 +61,10 @@ MuJoCo 3.8.0 with Python 3.14 wheels. Both configurations use NumPy 2.
 The explicit `baseline` and `manipulation` extras are mutually
 exclusive. The default environment does not need either extra.
 
-```python
-from contextlib import closing
+[View the example](examples/guide/fetch_pick.py)
 
-from robotics_sim.fetch import FetchPickAndPlace, scripted_action
-
-with closing(FetchPickAndPlace()) as task:
-    obs = task.reset(seed=41)
-    while True:
-        obs = task.step(scripted_action(obs))
-        result = task.reference()
-        if result.terminated or result.truncated:
-            print(result)
-            break
+```sh
+uv run --locked --isolated --extra manipulation examples/guide/fetch_pick.py
 ```
 
 The controller receives idealized gripper XYZ, relative block XYZ, finger
