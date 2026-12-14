@@ -122,7 +122,34 @@ commands across these runs matched Python exactly on the same observations.
 
 At 120 ms, mean final block-to-goal distance fell from 134.18 mm to 1.36 mm.
 This tests carry and hold with idealized sensing and known constant latency.
-Jitter, unknown delay, release and physical manipulation remain untested.
+
+### Delay mismatch and jitter
+
+[Run the robustness experiment](examples/guide/fetch_robustness.py) to vary
+the actual delay independently of the predictor. The commands emit one JSON
+line per configuration with success counts, per-seed final errors in mm and
+command delivery statistics. Append `--backend python` to use the reference.
+
+```sh
+uv run --locked --isolated --extra manipulation --with ./fetch-native examples/guide/fetch_robustness.py mismatch
+uv run --locked --isolated --extra manipulation --with ./fetch-native examples/guide/fetch_robustness.py jitter
+```
+
+- **Mismatch** uses seeds 2500–2531. Each episode has a constant delay of
+  2, 3 or 4 ticks. Across those 96 trials per policy, scripted succeeded
+  37 times. Predictors assuming 2, 3 or 4 ticks succeeded 94, 96 and 93
+  times respectively. The three-tick predictor averaged 2.98 mm final error.
+- **Jitter** uses seeds 2600–2631. Each command draws a delay of 2, 3 or 4
+  ticks with equal probability. Commands cannot overtake earlier ones.
+  The newest command due on a tick wins. Otherwise the actuator holds
+  its previous command, starting at zero. The two policies shared schedules
+  with 542 holds after startup and 540 superseded commands. The three-tick
+  predictor succeeded on 32/32 trials with 5.90 mm mean final error.
+  Scripted succeeded on 8/32 with 247.95 mm mean final error.
+
+The predictor assumes each issued command executes once. It receives no
+delivery feedback. These results cover bounded simulated latency and
+idealized sensing. Release and physical manipulation remain untested.
 
 ## Compare corridor policies
 
