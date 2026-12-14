@@ -219,6 +219,11 @@ then call `evaluate` after the physics steps and force update, before any
 viewer refreshes geometry. The caller handles time limits. Exercise
 the layouts with `sh tests/cpp/check_bodies.sh` after the default sync.
 
+The wheel installs `include/robotics_sim/body_metrics.hpp` under the Python
+environment prefix. [The wheel check](tests/check_wheel.py) locates it through
+distribution metadata. For editable installs, use the checkout's `include`
+directory. Consumers also need the matching MuJoCo headers and library.
+
 ### Test sliding friction and torso ballast
 
 Use `robotics_sim.conditions.set_conditions(model, data, friction=0.4, payload=0.1)`
