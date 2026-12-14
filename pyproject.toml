@@ -14,7 +14,7 @@ manipulation = ["gymnasium-robotics==1.4.2", "mujoco==3.8.0"]
 
 [tool.uv]
 conflicts = [[{ extra = "baseline" }, { extra = "manipulation" }]]
-cache-keys = [{file = "pyproject.toml"}, {file = "include/robotics_sim/*.hpp"}]
+cache-keys = [{file = "pyproject.toml"}, {file = "include/robotics_sim/*.hpp"}, {file = "src/**/*.py"}]
 
 [tool.setuptools.data-files]
 "include/robotics_sim" = ["include/robotics_sim/*.hpp"]

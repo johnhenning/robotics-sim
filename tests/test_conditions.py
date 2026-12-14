@@ -72,3 +72,67 @@ def test_defaults_and_invalid_conditions() -> None:
             (m.body_mass, m.body_inertia, m.geom_friction), snapshot, strict=True
         ):
             np.testing.assert_array_equal(array, prior)
+
+
+def _inertia(orientation: np.ndarray, moments: np.ndarray) -> np.ndarray:
+    matrix = np.empty(9)
+    mj.mju_quat2Mat(matrix, orientation)
+    axes = matrix.reshape(3, 3)
+    return axes @ np.diag(moments) @ axes.T
+
+
+@pytest.mark.parametrize("offset", [-0.05, -0.02, 0.02, 0.05])
+@pytest.mark.parametrize("load", [0.10, 0.15, 0.25])
+def test_offset_parallel_axis(offset: float, load: float) -> None:
+    with gym.make("Humanoid-v5") as env, gym.make("Humanoid-v5") as stock:
+        m, d = env.unwrapped.model, env.unwrapped.data
+        old = stock.unwrapped.model
+        i = m.body("torso").id
+        mass = old.body_mass[i]
+        pos = old.body_ipos[i]
+        inertia = _inertia(old.body_iquat[i], old.body_inertia[i])
+        p = pos + [offset, 0.0, 0.0]
+        added = set_conditions(m, d, payload=load, payload_offset_m=offset)
+        assert added == pytest.approx(load * mj.mj_getTotalmass(old))
+        assert m.body_subtreemass[i] == pytest.approx(mj.mj_getTotalmass(old) + added)
+        center = m.body_ipos[i]
+        np.testing.assert_allclose(center * m.body_mass[i], mass * pos + added * p, atol=1e-14)
+        expected = inertia.copy() + inertia * added / mass
+        for weight, r in ((mass, pos - center), (added, p - center)):
+            expected += weight * ((r @ r) * np.eye(3) - np.outer(r, r))
+        np.testing.assert_allclose(
+            _inertia(m.body_iquat[i], m.body_inertia[i]), expected, atol=1e-13
+        )
+        np.testing.assert_array_equal(m.geom_pos, old.geom_pos)
+        np.testing.assert_array_equal(m.geom_size, old.geom_size)
+        env.reset(seed=42)
+        stock.reset(seed=42)
+        np.testing.assert_array_equal(d.qpos, stock.unwrapped.data.qpos)
+        np.testing.assert_array_equal(d.qvel, stock.unwrapped.data.qvel)
+        mj.mj_step(m, d, nstep=5)
+        assert np.isfinite(d.qvel).all()
+
+
+def test_invalid_offset_is_atomic() -> None:
+    with gym.make("Humanoid-v5") as env, gym.make("Ant-v5") as ant:
+        m, d = env.unwrapped.model, env.unwrapped.data
+        snapshot = [
+            a.copy()
+            for a in (m.body_mass, m.body_inertia, m.body_ipos, m.body_iquat, m.geom_friction)
+        ]
+        bad: list[Any] = [True, None, "0", np.nan, np.inf, -0.051, 0.051]
+        for value in bad:
+            with pytest.raises(ValueError, match="offset"):
+                set_conditions(m, d, friction=0.4, payload=0.1, payload_offset_m=value)
+        with pytest.raises(ValueError, match="payload"):
+            set_conditions(m, d, payload_offset_m=0.05)
+        with pytest.raises(ValueError, match="Humanoid"):
+            set_conditions(
+                ant.unwrapped.model, ant.unwrapped.data, payload=0.1, payload_offset_m=0.05
+            )
+        for arr, prior in zip(
+            (m.body_mass, m.body_inertia, m.body_ipos, m.body_iquat, m.geom_friction),
+            snapshot,
+            strict=True,
+        ):
+            np.testing.assert_array_equal(arr, prior)
