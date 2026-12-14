@@ -1,0 +1,55 @@
+"""Controller selection for the isolated, simulated 25 Hz Fetch task."""
+
+from collections import deque
+from collections.abc import Callable
+from dataclasses import replace
+from importlib import import_module
+from math import isfinite
+
+import numpy as np
+
+from .fetch import Observation, scripted_action
+
+
+def make_controller(
+    method: str, delay_steps: int, *, backend: str = "cpp"
+) -> Callable[[Observation], np.ndarray]:
+    """Create a controller for one episode. The caller applies the actual FIFO delay."""
+    if method not in ("scripted", "predictive") or backend not in ("python", "cpp"):
+        raise ValueError("Expected scripted or predictive and python or cpp")
+    if type(delay_steps) is not int or not 0 <= delay_steps <= 4:
+        raise ValueError("Expected delay between 0 and 4 ticks")
+    horizon = delay_steps if method == "predictive" else 0
+    native = None
+    if backend == "cpp":
+        try:
+            native = import_module("robolab_fetch").FetchController(horizon)
+        except ModuleNotFoundError as exc:
+            if exc.name != "robolab_fetch":
+                raise
+            raise RuntimeError("Install the optional binding with --with ./fetch-native") from exc
+    pending = deque([np.zeros(3)] * horizon, maxlen=horizon)
+    expected = 0
+
+    def control(obs: Observation) -> np.ndarray:
+        nonlocal expected
+        if type(obs.tick) is not int or obs.tick != expected or obs.tick >= 50:
+            raise ValueError("Expected consecutive Fetch ticks 0 through 49")
+        for point in (obs.gripper, obs.relative_block, obs.goal):
+            if len(point) != 3 or not all(map(isfinite, point)):
+                raise ValueError("Expected finite Fetch coordinates")
+        if native is not None:
+            action = np.asarray(native.step(obs.tick, obs.gripper, obs.relative_block, obs.goal))
+        elif horizon:
+            # Project queued motion at 32 mm per full-scale command. The block
+            # stays on the table during approach and follows the grasp on carry.
+            shift = 0.032 * sum(pending, start=np.zeros(3))
+            relative = np.asarray(obs.relative_block) + (-shift if obs.tick < 19 else shift)
+            action = scripted_action(replace(obs, relative_block=tuple(relative)))
+            pending.append(action[:3].copy())
+        else:
+            action = scripted_action(obs)
+        expected += 1
+        return action
+
+    return control
