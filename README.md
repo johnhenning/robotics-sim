@@ -44,3 +44,43 @@ A removed crate sets `reference().box` to `None`. The actor resumes at the
 current simulation time. Edits reject wall violations, overlaps with the cart
 and obstructions of an enabled actor's lane. Contact stays latched. Record
 edits with their ticks alongside the seed and constructor settings for replay.
+
+## Optional Fetch manipulation
+
+The [Gymnasium-Robotics task](https://robotics.farama.org/envs/fetch/pick_and_place/)
+uses assets installed with its Python wheel. No dataset or trained weights are needed.
+[Gymnasium-Robotics](https://pypi.org/project/gymnasium-robotics/1.4.2/) declares MIT
+for its code. See its [asset attribution](https://github.com/Farama-Foundation/Gymnasium-Robotics/blob/v1.4.2/gymnasium_robotics/envs/assets/LICENSE.md)
+and the [original Fetch package](https://github.com/fetchrobotics/fetch_ros/blob/indigo-devel/fetch_description/package.xml),
+which lists CC BY-NC-ND 4.0. Review these terms before use. No meshes are redistributed here.
+
+Run in an isolated process with `uv run --locked --isolated --extra manipulation python`.
+The default lock uses MuJoCo 3.17.0. Fetch construction fails a joint type check
+with that version and Gymnasium-Robotics 1.4.2. The manipulation extra selects
+MuJoCo 3.6.0. The explicit `baseline` and `manipulation` extras are mutually
+exclusive. The default environment does not need either extra.
+
+```python
+from contextlib import closing
+
+from robotics_sim.fetch import FetchPickAndPlace, scripted_action
+
+with closing(FetchPickAndPlace()) as task:
+    obs = task.reset(seed=41)
+    while True:
+        obs = task.step(scripted_action(obs))
+        result = task.reference()
+        if result.terminated or result.truncated:
+            print(result)
+            break
+```
+
+The controller receives idealized gripper XYZ, relative block XYZ, finger
+displacements and the desired block position in metres, plus tick and simulated
+seconds. Actions are four normalized values in [−1, 1] for XYZ increments and
+gripper opening. The native step is 40 ms (25 Hz), with a 50-step time limit.
+A successful step does not end the episode. The evaluator separately reads
+absolute block position, distance, reward, success and termination flags.
+The example controller grasps and holds the block near the goal. It assumes
+perfect task observations and a fixed timing schedule. It does not model
+perception errors or test release. This experiment is simulation only.
