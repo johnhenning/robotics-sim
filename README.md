@@ -85,6 +85,45 @@ The example controller grasps and holds the block near the goal. It assumes
 perfect task observations and a fixed timing schedule. It does not model
 perception errors or test release. This experiment is simulation only.
 
+### Compare delayed Fetch commands
+
+The [paired experiment](examples/guide/fetch_delay.py) runs the same resets with
+each policy. It delays all four simulated controls by a fixed number of 40 ms
+ticks, filling the initial queue with zeros. A fresh
+`robotics_sim.fetch_control.make_controller(method, delay_steps)` expects one
+observation per tick, starting at zero. The caller applies the delay.
+The existing `scripted_action` remains available.
+
+```sh
+uv run --locked --isolated --extra manipulation --with ./fetch-native examples/guide/fetch_delay.py --delay 3 --start 2400 --count 32 --verify
+uv run --locked --isolated --extra manipulation examples/guide/fetch_delay.py --backend python --delay 3
+```
+
+The default [C++20 policy](fetch-native/include/fetch_control.hpp) uses an
+isolated pybind11 build. The [Python reference](src/robotics_sim/fetch_control.py)
+also runs without that build. The `--verify` option compares every command
+with the Python result. Use `--delay` from 0 to 4. The scripted policy acts on
+the current error, which can overshoot while earlier commands are still in
+flight. The predictive policy estimates a 32 mm displacement per full-scale
+queued command on each axis. Before grasp it predicts the gripper's approach
+to a stationary block. During carry it assumes the block moves with the gripper.
+
+Seeds 0–15 informed the design. On held-out seeds 2400–2431, the following
+counts use the stock task's success flag after 50 steps. All 16,000 C++
+commands across these runs matched Python exactly on the same observations.
+
+| Delay | Scripted successes | Predictive successes |
+| --- | ---: | ---: |
+| 0 ms | 32/32 | 32/32 |
+| 40 ms | 32/32 | 32/32 |
+| 80 ms | 27/32 | 32/32 |
+| 120 ms | 4/32 | 32/32 |
+| 160 ms | 1/32 | 32/32 |
+
+At 120 ms, mean final block-to-goal distance fell from 134.18 mm to 1.36 mm.
+This tests carry and hold with idealized sensing and known constant latency.
+Jitter, unknown delay, release and physical manipulation remain untested.
+
 ## Compare corridor policies
 
 Run locally in headless MuJoCo. These policies issue simulation actions only.
