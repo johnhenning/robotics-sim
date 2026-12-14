@@ -277,3 +277,28 @@ A kinematic bicycle follows the route using pure pursuit. The driver uses
 idealized current traffic poses and speeds. The evaluator checks oriented
 rectangles at 120 Hz. Background traffic follows scripted paths. These
 simulation fixtures do not establish real-world driving safety.
+
+### Sensor-driven and procedural episodes
+
+Use mode `random` to sample a street, T-junction, four-way junction,
+on-ramp or motorway. `episode.layout()` returns the static map, launch
+prior, realized scenario, lane width, lane count and ramp geometry in
+metres. A fixed seed keeps the road geometry when comparing traffic
+densities or driving profiles.
+
+For sensor-driven control, call `episode.step_with(adapter)`. The
+adapter is part of the simulator. It receives a tick, ego vehicle,
+surrounding actors and light, calls [SensorRig::capture](include/robotics_sim/road_sensors.hpp)
+and passes only the returned measurements to the controller. Its
+`detail::Plan` applies to the next interval. The no-argument `step()`
+retains the earlier perfect-state baseline for explicit comparisons.
+
+The camera produces a 512 × 48 cylindrical RGB panorama with a depth
+buffer, a 1.35 m optical centre and a 512/(2π) vertical focal length.
+The 720-beam scanner returns first hits with 2% dropout and range noise
+up to 3 cm. Both face east at zero yaw and sweep clockwise, with forward
+at the centre. Detections of reflective poles have local XY coordinates
+and no landmark identity. The sensor packet also includes noisy wheel
+speed and heading. It has no object IDs or world poses. Synthetic scene
+colours and the regular pole map simplify recognition and localization.
+Run `sh tests/cpp/check_driving.sh` for sensor, map and policy checks.
