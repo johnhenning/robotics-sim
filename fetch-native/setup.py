@@ -7,6 +7,7 @@ setup(
             "robolab_fetch",
             ["src/bindings.cpp"],
             include_dirs=["include"],
+            depends=["include/fetch_control.hpp"],
             cxx_std=20,
             extra_compile_args=["-ffp-contract=off"],
         )

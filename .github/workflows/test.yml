@@ -24,5 +24,9 @@ jobs:
       - run: uv build --wheel
       - name: Exercise the isolated Gymnasium manipulation dependency set
         run: uv run --locked --isolated --extra manipulation pytest -q
+      - name: Compare the native and Python Fetch controllers
+        run: |
+          uv run --locked --isolated --extra manipulation --with ./fetch-native pytest -q tests/test_fetch_control.py
+          uv run --locked --isolated --extra manipulation --with ./fetch-native examples/guide/fetch_robustness.py noise --count 2 --verify
       - name: Compare the native v5 observation and reward layouts
         run: sh tests/cpp/check_bodies.sh

@@ -24,4 +24,12 @@ int main() {
         return 1;
     } catch (const std::invalid_argument&) {}
     fresh.step(0, {}, {}, {});
+    robotics_sim::FetchController filtered(3, true);
+    assert(filtered.step(0, {}, offset, {})[0] == 0.8);
+    try {
+        filtered.step(1, {}, {}, {0., 0., std::numeric_limits<double>::quiet_NaN()});
+        return 1;
+    } catch (const std::invalid_argument&) {}
+    const auto response = filtered.step(1, {}, {0.01, 0., -0.08}, {});
+    assert(std::abs(response[0] - 16 * (0.35 * 0.01 + 0.65 * 0.05 - 0.032 * 0.8)) < 1e-14);
 }
