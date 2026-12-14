@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from robotics_sim.fetch import FetchPickAndPlace, Observation, scripted_action
-from robotics_sim.fetch_control import make_controller
+from robotics_sim.fetch_control import command_indices, make_controller
 
 native = find_spec("robolab_fetch") is not None
 backends = [
@@ -85,3 +85,14 @@ def test_delayed_hold(backend: str) -> None:
             obs = env.step(queue.popleft())
         result = env.reference()
         assert result.success and result.truncated and result.distance_m < 0.05
+
+
+def test_fifo_schedule() -> None:
+    assert command_indices([0] * 4) == [0, 1, 2, 3]
+    assert command_indices([2] * 4) == [None, None, 0, 1]
+    # Releases 2, 5, 5, 5, 8, 9, 10. Tick 4 holds the first command even
+    # though command 2 would already be due without FIFO ordering.
+    assert command_indices([2, 4, 2, 2, 4, 4, 4]) == [None, None, 0, 0, 0, 3, 3]
+    for bad in (-1, True):
+        with pytest.raises(ValueError):
+            command_indices([bad])

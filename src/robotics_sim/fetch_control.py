@@ -1,7 +1,7 @@
 """Controller selection for the isolated, simulated 25 Hz Fetch task."""
 
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from importlib import import_module
 from math import isfinite
@@ -53,3 +53,24 @@ def make_controller(
         return action
 
     return control
+
+
+def command_indices(delays: Iterable[int]) -> list[int | None]:
+    """Map each tick to its applied command index, or None for startup zeros.
+
+    Commands enter a FIFO every tick. Hold the last output until a new command
+    arrives. When multiple commands arrive together, apply only the newest.
+    """
+    pending: deque[tuple[int, int]] = deque()
+    applied = []
+    selected = None
+    release = 0
+    for tick, delay in enumerate(delays):
+        if type(delay) is not int or delay < 0:
+            raise ValueError("Expected nonnegative integer delays")
+        release = max(release, tick + delay)
+        pending.append((release, tick))
+        while pending and pending[0][0] <= tick:
+            _, selected = pending.popleft()
+        applied.append(selected)
+    return applied
