@@ -218,3 +218,23 @@ the MuJoCo model for each run. Take the progress sample before advancing,
 then call `evaluate` after the physics steps and force update, before any
 viewer refreshes geometry. The caller handles time limits. Exercise
 the layouts with `sh tests/cpp/check_bodies.sh` after the default sync.
+
+### Test sliding friction and torso ballast
+
+Use `robotics_sim.conditions.set_conditions(model, data, friction=0.4, payload=0.1)`
+once on a **fresh** Ant-v5 or Humanoid-v5 model and its matching data before
+the first seeded Gymnasium reset. Construct a new model for each condition.
+The defaults of 1.0 and 0.0 leave the simulation untouched.
+
+- `friction` sets the sliding coefficient on all colliding geoms, from 0.2 to
+  1.5. Both surfaces must change because these tasks combine sliding friction
+  using the larger coefficient. Spin and rolling friction are unchanged.
+- `payload` ranges from 0 to 0.25 as a fraction of original total mass.
+  The function returns the added kilograms. The ballast shares the torso's
+  center of mass and normalized inertia, with the simulation constants
+  recomputed before reset. This model captures added distributed mass without
+  a new contact shape, an offset load or any change to actuator strength.
+
+[The executable tests](tests/test_conditions.py) compare initial poses and
+velocities with identical seeds, check total mass and inertia and inspect
+actual floor contacts. Run them with `uv run pytest -q tests/test_conditions.py`.
