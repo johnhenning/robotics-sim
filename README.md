@@ -6,6 +6,10 @@ Headless simulation, synthetic sensors and robot environments.
 
 Run deterministic MuJoCo ray scans with corridor(changed=True) or call humanoid(policy) with a Gymnasium Humanoid-v5 policy. Positions use metres in a Z-up world. Close the generator if stopping early. Zero actions exercise physics and do not maintain balance.
 
+`robotics_sim.geometry.capsule_geometry` refreshes MuJoCo state and returns world-space
+endpoints and radii for capsules and spheres. Use it for body recordings after a step.
+Keep policy inputs separate from this evaluator geometry.
+
 Extracted from johnhenning/slam-lab at 4ffd9d6 under its MIT license.
 
 ## Development
