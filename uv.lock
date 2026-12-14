@@ -391,6 +391,11 @@ wheels = [
 ]
 
 [[package]]
+name = "robolab-methods"
+version = "0.1.0"
+source = { git = "https://github.com/johnhenning/robotics-core.git?subdirectory=methods&rev=f896371374e541a0773c1a7c9e1d1441df443a6a#f896371374e541a0773c1a7c9e1d1441df443a6a" }
+
+[[package]]
 name = "robotics-sim"
 version = "0.1.0"
 source = { editable = "." }
@@ -399,6 +404,7 @@ dependencies = [
     { name = "mujoco", version = "3.8.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-12-robotics-sim-manipulation'" },
     { name = "mujoco", version = "3.17.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-12-robotics-sim-baseline' or extra != 'extra-12-robotics-sim-manipulation'" },
     { name = "numpy" },
+    { name = "robolab-methods" },
 ]
 
 [package.optional-dependencies]
@@ -425,6 +431,7 @@ requires-dist = [
     { name = "mujoco", marker = "extra == 'baseline'", specifier = "==3.17.0" },
     { name = "mujoco", marker = "extra == 'manipulation'", specifier = "==3.8.0" },
     { name = "numpy", specifier = ">=2.3.3,<3" },
+    { name = "robolab-methods", git = "https://github.com/johnhenning/robotics-core.git?subdirectory=methods&rev=f896371374e541a0773c1a7c9e1d1441df443a6a" },
 ]
 provides-extras = ["baseline", "manipulation"]
 
