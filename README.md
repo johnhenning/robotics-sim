@@ -30,3 +30,17 @@ with `changed`, `crossing` and `seed`. Call `sense()` once per tick for noisy lo
 rays and incremental odometry, then `advance(vx, vy)` for ten physics substeps.
 Only the evaluator and viewer should use `reference()`. Contact is latched.
 The original scripted generator and Gymnasium Humanoid-v5 adapter are unchanged.
+
+For sensor experiments, pass `range_noise` and `odom_noise` (independent Gaussian
+standard deviations in metres, defaults 0.006 and 0.0015) and `dropout`
+(independent probability per beam, default 0) to `Crossing`. All three accept
+[0, 1]. Missing returns are omitted, so a failed scanner returns shape (0, 2).
+An independent seeded mask keeps surviving rays and odometry comparable between
+dropout settings. Call `sense()` exactly once at each tick for repeatability.
+
+Between ticks call `set_box((x, y))` to place the one-metre square crate,
+`set_box(None)` to remove it, or `set_actor(True/False)` to toggle cross traffic.
+A removed crate sets `reference().box` to `None`. The actor resumes at the
+current simulation time. Edits reject wall violations, overlaps with the cart
+and obstructions of an enabled actor's lane. Contact stays latched. Record
+edits with their ticks alongside the seed and constructor settings for replay.
