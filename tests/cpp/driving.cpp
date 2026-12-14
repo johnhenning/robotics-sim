@@ -7,10 +7,10 @@
 using namespace robotics_sim::driving;
 
 namespace {
-const Actor& find(const Frame& f, const std::string& name) {
+const Actor& find(const Frame& f, std::string_view name) {
     for (const auto& a : f.actors)
         if (a.id == name) return a;
-    throw std::runtime_error("Missing actor " + name);
+    throw std::runtime_error("Missing actor " + std::string(name));
 }
 
 void geometry() {
