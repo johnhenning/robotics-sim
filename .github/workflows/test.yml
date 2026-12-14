@@ -22,3 +22,5 @@ jobs:
       - run: uv run --no-sync pyrefly check
       - run: uv run --no-sync pytest -q
       - run: uv build --wheel
+      - name: Exercise the isolated Gymnasium manipulation dependency set
+        run: uv run --locked --isolated --extra manipulation pytest -q
