@@ -235,10 +235,13 @@ The defaults of 1.0 and 0.0 leave the simulation untouched.
   1.5. Both surfaces must change because these tasks combine sliding friction
   using the larger coefficient. Spin and rolling friction are unchanged.
 - `payload` ranges from 0 to 0.25 as a fraction of original total mass.
-  The function returns the added kilograms. The ballast shares the torso's
-  center of mass and normalized inertia, with the simulation constants
-  recomputed before reset. This model captures added distributed mass without
-  a new contact shape, an offset load or any change to actuator strength.
+  The function returns the added kilograms. The ballast has the same
+  distributed inertia per kilogram as the original torso.
+- On Humanoid-v5, `payload_offset_m` shifts the added mass by up to 0.05 m
+  along torso-local X, positive forward. Its default is zero. The simulator
+  recomputes the combined center of mass and principal inertia using the
+  parallel-axis theorem before reset. The load is rigid. Collision geometry
+  and actuator strength stay unchanged. A nonzero offset requires a payload.
 
 [The executable tests](tests/test_conditions.py) compare initial poses and
 velocities with identical seeds, check total mass and inertia and inspect
