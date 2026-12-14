@@ -35,3 +35,5 @@ jobs:
           uv run --locked --isolated --extra manipulation --with ./fetch-native examples/guide/fetch_robustness.py noise --count 2 --verify
       - name: Compare the native v5 observation and reward layouts
         run: sh tests/cpp/check_bodies.sh
+      - name: Exercise the native road scenarios
+        run: sh tests/cpp/check_driving.sh

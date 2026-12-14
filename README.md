@@ -246,3 +246,34 @@ The defaults of 1.0 and 0.0 leave the simulation untouched.
 [The executable tests](tests/test_conditions.py) compare initial poses and
 velocities with identical seeds, check total mass and inertia and inspect
 actual floor contacts. Run them with `uv run pytest -q tests/test_conditions.py`.
+
+## Native road experiments
+
+The header [driving.hpp](include/robotics_sim/driving.hpp) provides a
+standalone C++20 simulator for the `city`, `crosswalk`, `highway`, `merge`
+and `braking` scenarios. Run `sh tests/cpp/check_driving.sh` for the
+[executable checks](tests/cpp/driving.cpp). Only a C++20 compiler is needed.
+
+```cpp
+#include <robotics_sim/driving.hpp>
+
+int main() {
+    robotics_sim::driving::Episode scene("merge", 41, "normal", "busy");
+    for (;;) {
+        const auto frame = scene.step();
+        if (!frame.done.empty()) return frame.done == "goal" ? 0 : 1;
+    }
+}
+```
+
+Use seeds 0–999999, the `normal` or `cautious` profile, and `standard` or
+`busy` traffic. Frame zero shows the initial state. Subsequent frames arrive
+at 30 Hz of simulated time and include the next steering and acceleration
+commands, a sampled route, signal, decision, and signed footprint clearance
+in metres. Positive X points east, positive Y north and yaw is in radians.
+Stop calling `step()` after `goal`, `collision` or `timeout` (tick 590).
+
+A kinematic bicycle follows the route using pure pursuit. The driver uses
+idealized current traffic poses and speeds. The evaluator checks oriented
+rectangles at 120 Hz. Background traffic follows scripted paths. These
+simulation fixtures do not establish real-world driving safety.
