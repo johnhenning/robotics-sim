@@ -2,7 +2,11 @@
 
 Headless simulation, synthetic sensors and robot environments.
 
-## Initial scope
+## Baseline scenes
+
+`robotics_sim.scenes` owns the two generators and the `Frame` snapshot. Import
+them directly from `robotics_sim`. Gymnasium and MuJoCo load when a generator
+starts. The interactive cart and optional Fetch adapter have separate modules.
 
 Run deterministic MuJoCo ray scans with corridor(changed=True) or call humanoid(policy) with a Gymnasium Humanoid-v5 policy. Positions use metres in a Z-up world. Close the generator if stopping early. Zero actions exercise physics and do not maintain balance.
 
