@@ -6,6 +6,8 @@ from importlib import import_module
 
 import numpy as np
 
+from .geometry import capsule_geometry
+
 
 @dataclass(frozen=True)
 class Frame:
@@ -23,33 +25,21 @@ def humanoid(
     if steps < 1:
         raise ValueError("steps must be positive")
     gym = import_module("gymnasium")
-    mj = import_module("mujoco")
     env = gym.make("Humanoid-v5")
     try:
         obs, _ = env.reset(seed=seed)
         m, d = env.unwrapped.model, env.unwrapped.data
-        ids = np.flatnonzero(
-            np.isin(m.geom_type, [mj.mjtGeom.mjGEOM_CAPSULE, mj.mjtGeom.mjGEOM_SPHERE])
-        )
-        terminated = truncated = False
+        done = False
         for step in range(steps + 1):
-            # MuJoCo integration advances qpos after computing derived geometry.
-            mj.mj_forward(m, d)
-            centers = d.geom_xpos[ids]
-            axis = d.geom_xmat[ids].reshape(-1, 3, 3)[:, :, 2] * m.geom_size[ids, 1, None]
-            yield Frame(
-                float(d.time),
-                np.stack([centers - axis, centers + axis], axis=1),
-                m.geom_size[ids, 0].copy(),
-                int(d.ncon),
-                bool(step and (terminated or truncated)),
-            )
-            if step == steps or (step and (terminated or truncated)):
+            segments, radii = capsule_geometry(m, d)
+            yield Frame(float(d.time), segments, radii, int(d.ncon), done)
+            if step == steps or done:
                 break
             action = np.asarray(policy(obs.copy()), dtype=env.action_space.dtype)
             if not env.action_space.contains(action):
                 raise ValueError("Invalid humanoid action")
             obs, _, terminated, truncated, _ = env.step(action)
+            done = bool(terminated or truncated)
     finally:
         env.close()
 
