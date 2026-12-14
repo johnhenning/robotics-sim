@@ -109,3 +109,13 @@ contact, estimated arrival within 7 cm or budget exhaustion.
 The evaluator scores success within 15 cm of the actual goal without
 contact. Minimum clearance samples the tick boundaries. Elapsed seconds
 measure simulated time, so early collisions can yield short runs.
+
+## Native Gymnasium body metrics
+
+The C++20 header `include/robotics_sim/body_metrics.hpp` implements the
+standard Ant-v5, Swimmer-v5 and Humanoid-v5 observations, termination
+checks and rewards used by Studio. Construct a fresh `BodyMetrics` from
+the MuJoCo model for each run. Take the progress sample before advancing,
+then call `evaluate` after the physics steps and force update, before any
+viewer refreshes geometry. The caller handles time limits. Exercise
+the layouts with `sh tests/cpp/check_bodies.sh` after the default sync.
