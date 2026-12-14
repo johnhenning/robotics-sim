@@ -151,6 +151,39 @@ The predictor assumes each issued command executes once. It receives no
 delivery feedback. These results cover bounded simulated latency and
 idealized sensing. Release and physical manipulation remain untested.
 
+### Filter noisy Fetch observations
+
+Use `make_controller("filtered", 3)` to combine delay prediction with
+motion filtering. Add `backend="python"` to use the reference. Both
+implementations initialize the estimate from the first observation.
+At each later tick, they propagate it using the last command assumed
+to have arrived. The filter assumes the block stays still until lift
+at tick 23, then moves with the gripper. Each update gives 35% weight
+to the new measurement and 65% to the propagated estimate.
+
+```sh
+uv run --locked --isolated --extra manipulation --with ./fetch-native examples/guide/fetch_robustness.py noise --verify
+```
+
+This experiment combines the jitter schedule with independent Gaussian
+noise on each gripper and relative block coordinate. The desired goal
+stays exact. Each policy sees the same resets, command delays and noise
+draws. The evaluator checks final distance after 50 steps. Seeds in
+2700–2963 informed filter selection. These comparisons used seeds
+3000–3063 at each noise level, with a three-tick delay estimate.
+
+| Noise SD | Predictive successes | Filtered successes | Predictive mean error | Filtered mean error |
+| --- | ---: | ---: | ---: | ---: |
+| 0 mm | 64/64 | 64/64 | 3.45 mm | 2.46 mm |
+| 2 mm | 64/64 | 64/64 | 8.37 mm | 3.93 mm |
+| 5 mm | 62/64 | 64/64 | 20.02 mm | 6.93 mm |
+| 10 mm | 48/64 | 64/64 | 52.66 mm | 13.16 mm |
+
+At 10 mm, the 95th percentile of final error fell from 205.55 to
+22.90 mm. All 25,600 native commands across the 512 simulated episodes
+matched the Python reference exactly on the Mac mini. This test covers
+white noise and bounded jitter. It leaves sensor bias and dropouts untested.
+
 ## Compare corridor policies
 
 Run locally in headless MuJoCo. These policies issue simulation actions only.

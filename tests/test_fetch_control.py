@@ -96,3 +96,40 @@ def test_fifo_schedule() -> None:
     for bad in (-1, True):
         with pytest.raises(ValueError):
             command_indices([bad])
+
+
+@pytest.mark.parametrize("backend", backends)
+@pytest.mark.parametrize("delay", [0, 3])
+def test_measurement_filter(backend: str, delay: int) -> None:
+    filtered = make_controller("filtered", delay, backend=backend)
+    # The first observation initializes the estimate. Mutating the returned
+    # action must not change the assumed delivery used for the next step.
+    action = filtered(first)
+    np.testing.assert_array_equal(action, scripted_action(first))
+    action[:] = 0
+    with pytest.raises(ValueError):
+        filtered(replace(first, tick=1, goal=(1.0, 0.0, np.nan)))
+    second = replace(first, tick=1, relative_block=(0.01, 0.0, -0.08))
+    # With no delay, the 0.8 command propagated the estimate before blending.
+    # With delay, it remains in flight and is subtracted after the blend.
+    move = 0.032 * 0.8
+    prior = 0.05 if delay else 0.05 - move
+    projected = 0.35 * 0.01 + 0.65 * prior - (move if delay else 0)
+    assert filtered(second)[0] == pytest.approx(16 * projected)
+
+
+@pytest.mark.skipif(not native, reason="Optional C++ binding")
+def test_filter_matches_python() -> None:
+    rng = np.random.default_rng(811)
+    for delay in range(5):
+        filtered = make_controller("filtered", delay)
+        reference = make_controller("filtered", delay, backend="python")
+        for tick in range(50):
+            obs = replace(
+                first,
+                tick=tick,
+                gripper=tuple(rng.normal(first.gripper, 0.01)),
+                relative_block=tuple(rng.normal(first.relative_block, 0.01)),
+                goal=(1.06, 1.0, 0.42),
+            )
+            np.testing.assert_array_equal(filtered(obs), reference(obs))
