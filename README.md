@@ -84,3 +84,28 @@ absolute block position, distance, reward, success and termination flags.
 The example controller grasps and holds the block near the goal. It assumes
 perfect task observations and a fixed timing schedule. It does not model
 perception errors or test release. This experiment is simulation only.
+
+## Compare corridor policies
+
+Run locally in headless MuJoCo. These policies issue simulation actions only.
+
+```bash
+uv run --locked robotics-sim methods
+uv run --locked robotics-sim run --method brake --seed 41
+uv run --locked robotics-sim compare --methods direct brake detour --seed 41
+uv run --locked robotics-sim benchmark --seed 41
+```
+
+Each cart starts at the known launch pose and integrates noisy odometry
+at 30 Hz. Direct tracks the goal at up to 1.05 m/s. Brake vetoes motion
+on an empty scan or a return within 55 cm ahead and 32 cm laterally.
+Detour follows a hand-authored route via (4.7, 1.25) and (7.9, 1.25) m.
+It has no reactive avoidance. No policy reads simulator truth.
+
+Pass a JSON object with `--config FILE`. The default `changed` is true
+(crate in the centre), `crossing` is false (no actor), ray `dropout` is
+zero (0–1), and `ticks` is 420 (1–900). Each trial stops at the first
+contact, estimated arrival within 7 cm or budget exhaustion.
+The evaluator scores success within 15 cm of the actual goal without
+contact. Minimum clearance samples the tick boundaries. Elapsed seconds
+measure simulated time, so early collisions can yield short runs.
